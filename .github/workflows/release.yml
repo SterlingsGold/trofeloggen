@@ -2,16 +2,21 @@
 # Appen henter oppdateringer fra disse releasene.
 #
 # Slik lager du en ny versjon:
-#   1. Øk "version" i package.json (f.eks. 1.1.0 -> 1.2.0) og commit.
-#   2. Gå til fanen "Actions" -> "Bygg og publiser" -> "Run workflow".
-#   (Alternativt: push en tag som v1.2.0.)
+#   Øk "version" i package.json (f.eks. 1.1.0 -> 1.2.0) og push til main.
+#   Workflowen starter da av seg selv. Du kan også starte den manuelt under
+#   "Actions" -> "Bygg og publiser" -> "Run workflow".
 name: Bygg og publiser
 
 on:
   workflow_dispatch:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+    paths: [package.json]
+    tags: ['v*']
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write

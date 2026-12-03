@@ -25,8 +25,8 @@ npm run dist     # bygg installer i dist/ (krever Windows, eller Wine på Linux/
 
 ## Publisere en ny versjon
 
-1. Øk `version` i `package.json` (f.eks. `1.1.0` → `1.2.0`) og commit/push.
-2. Gå til **Actions → Bygg og publiser → Run workflow**.
+Øk `version` i `package.json` (f.eks. `1.1.0` → `1.2.0`) og commit/push til `main`.
+Workflowen **Bygg og publiser** starter da automatisk (den kan også startes manuelt under **Actions**).
 
 GitHub bygger installeren og legger den ut som en ny release. Neste gang noen starter appen,
 får de spørsmål om å laste ned oppdateringen.
