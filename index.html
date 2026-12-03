@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Trofeloggen</title>
+<style>
+  :root{
+    --bg:#14170f; --panel:#1c2016; --panel2:#232819; --line:#33392a; --text:#e8e4d6; --muted:#9a9a86;
+    --accent:#c9a24a; --accent2:#7a8f4a; --danger:#c0563d;
+    --none:#6d6d62; --bronze:#b07440; --silver:#b9bcc2; --gold:#e0b83c; --diamond:#7fd3e6; --greatone:#c58cf0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  header{display:flex;align-items:center;gap:24px;padding:14px 24px;border-bottom:1px solid var(--line);background:linear-gradient(#1a1e13,#14170f)}
+  .brand{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:15px}
+  .brand span{color:var(--accent)}
+  nav{display:flex;gap:4px}
+  nav button{background:none;border:0;padding:8px 14px;border-radius:6px;color:var(--muted);cursor:pointer;font-weight:600}
+  nav button.active{background:var(--panel2);color:var(--text)}
+  nav button:hover{color:var(--text)}
+  .spacer{flex:1}
+  .count{color:var(--muted);font-size:13px}
+  main{padding:20px 24px;height:calc(100% - 59px);overflow:auto}
+  .view{display:none}.view.active{display:block}
+  .grid2{display:grid;grid-template-columns:minmax(380px,520px) 1fr;gap:20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+  h2{margin:0 0 14px;font-size:16px;letter-spacing:.02em}
+  h3{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px;font-weight:600;letter-spacing:.03em}
+  .field{margin-bottom:12px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:60px}
+  .medals{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .medals input{display:none}
+  .medals label{margin:0;text-align:center;padding:8px 2px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:12px;color:var(--text);background:var(--bg)}
+  .medals input:checked+label{border-color:currentColor;background:var(--panel2)}
+  .m-none{color:var(--none)}.m-bronze{color:var(--bronze)}.m-silver{color:var(--silver)}.m-gold{color:var(--gold)}.m-diamond{color:var(--diamond)}.m-greatone{color:var(--greatone)}
+  .check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);font-weight:400;margin-top:6px;cursor:pointer}
+  .check input{width:auto}
+  .btns{display:flex;gap:8px;margin-top:6px}
+  .btn{background:var(--panel2);border:1px solid var(--line);padding:9px 16px;border-radius:6px;cursor:pointer;font-weight:600}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#1b1a12}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger{color:var(--danger)}
+  .btn.small{padding:5px 10px;font-size:12px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+  th.sorted{color:var(--accent)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr.rowclick{cursor:pointer}
+  tr.rowclick:hover td{background:var(--panel2)}
+  tr.best td{background:rgba(201,162,74,.07)}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .muted{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px}
+  .toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .toolbar input,.toolbar select{width:auto;min-width:160px}
+  .toolbar .grow{flex:1;min-width:220px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .delta{font-weight:700;font-variant-numeric:tabular-nums}
+  .up{color:#8fc36a}.down{color:var(--danger)}
+  .compare-box{background:var(--bg);border:1px dashed var(--accent);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:80px}
+  .bar i{display:block;height:100%;background:var(--accent2)}
+  .species-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .sp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
+  .sp:hover{border-color:var(--accent)}
+  .sp h4{margin:0 0 8px;font-size:15px}
+  .sp .medrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .kv{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#1b1a12;padding:10px 18px;border-radius:8px;font-weight:700;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10}
+  .modal-bg.show{display:flex}
+  .modal{width:min(820px,92vw);max-height:88vh;overflow:auto}
+  .settings p{color:var(--muted);margin:6px 0 12px}
+  .upd{position:fixed;right:20px;bottom:20px;width:330px;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.5);display:none;z-index:5}
+  .upd.show{display:block}
+  .upd b{display:block;margin-bottom:4px}
+  .upd p{margin:0 0 10px;color:var(--muted);font-size:13px}
+  .progress{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:4px 0 10px}
+  .progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  .version{font-size:12px;color:var(--muted)}
+  code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:12px;word-break:break-all}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Trofe<span>loggen</span></div>
+  <nav id="nav">
+    <button data-view="register" class="active">Registrer</button>
+    <button data-view="collection">Trofésamling</button>
+    <button data-view="species">Arter</button>
+    <button data-view="settings">Data</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="count" id="totalCount"></div>
+</header>
+
+<main>
+  <!-- REGISTRER -->
+  <section class="view active" id="view-register">
+    <div class="grid2">
+      <form class="card" id="form" autocomplete="off">
+        <h2 id="formTitle">Registrer nytt dyr</h2>
+        <div class="field">
+          <label for="f-species">Art</label>
+          <input id="f-species" list="speciesList" required placeholder="f.eks. Red Deer">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="f-reserve">Reservat</label>
+            <input id="f-reserve" list="reserveList" placeholder="f.eks. Hirschfelden">
+          </div>
+          <div class="field">
+            <label for="f-date">Dato</label>
+            <input id="f-date" type="date">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="f-score">Trofé-rating (score)</label>
+            <input id="f-score" type="number" step="0.001" min="0" required placeholder="f.eks. 214.35">
+          </div>
+          <div class="field">
+            <label for="f-weight">Vekt (kg)</label>
+            <input id="f-weight" type="number" step="0.01" min="0" placeholder="f.eks. 238.4">
+          </div>
+        </div>
+        <div class="field">
+          <label>Medalje</label>
+          <div class="medals" id="medalPick"></div>
+        </div>
+        <div class="field">
+          <label for="f-fur">Pels- / fjærfarge</label>
+          <input id="f-fur" list="furList" placeholder="f.eks. Brown, Piebald, Melanistic">
+          <label class="check"><input type="checkbox" id="f-rare"> Sjelden variant</label>
+        </div>
+        <div class="field">
+          <label for="f-notes">Notater</label>
+          <textarea id="f-notes" placeholder="Våpen, avstand, sone, kallanrop …"></textarea>
+        </div>
+        <div class="btns">
+          <button class="btn primary" type="submit" id="saveBtn">Lagre trofé</button>
+          <button class="btn" type="button" id="resetBtn">Tøm skjema</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h2 id="cmpTitle">Sammenlign med tidligere</h2>
+        <div id="cmp"><div class="empty">Velg en art for å se tidligere dyr av samme art.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SAMLING -->
+  <section class="view" id="view-collection">
+    <div class="card">
+      <div class="toolbar">
+        <input class="grow" id="q" placeholder="Søk i art, reservat, farge, notater …">
+        <select id="fSpecies"><option value="">Alle arter</option></select>
+        <select id="fReserve"><option value="">Alle reservater</option></select>
+        <select id="fMedal"><option value="">Alle medaljer</option></select>
+      </div>
+      <div id="colStats"></div>
+      <div id="tableWrap"></div>
+    </div>
+  </section>
+
+  <!-- ARTER -->
+  <section class="view" id="view-species">
+    <div id="speciesGrid" class="species-grid"></div>
+  </section>
+
+  <!-- DATA -->
+  <section class="view" id="view-settings">
+    <div class="card settings" style="max-width:720px">
+      <h2>Data og sikkerhetskopi</h2>
+      <p>Alle trofeer lagres lokalt på PC-en din i denne filen:</p>
+      <p><code id="dataPath">–</code></p>
+      <div class="btns" style="flex-wrap:wrap">
+        <button class="btn" id="openFolder">Åpne mappe</button>
+        <button class="btn" id="exportJson">Eksporter backup (.json)</button>
+        <button class="btn" id="importJson">Importer backup</button>
+        <button class="btn" id="exportCsv">Eksporter til Excel (.csv)</button>
+      </div>
+      <h3>Import</h3>
+      <p>Import legger til trofeer fra backup-filen. Trofeer som allerede finnes (samme ID) hoppes over.</p>
+    </div>
+    <div class="card settings" style="max-width:720px;margin-top:16px">
+      <h2>Oppdateringer</h2>
+      <p>Du kjører versjon <b id="appVersion">–</b>. Appen ser etter nye versjoner på GitHub hver gang den starter.</p>
+      <p id="updStatus">–</p>
+      <div class="btns">
+        <button class="btn" id="checkUpd">Se etter oppdateringer</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modalBg"><div class="card modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<div class="upd" id="upd"></div>
+
+<datalist id="speciesList"></datalist>
+<datalist id="reserveList"></datalist>
+<datalist id="furList"></datalist>
+
+<script>
+/* ---------- Grunndata ---------- */
+const MEDALS = [
+  { id:'none',    name:'Ingen',     rank:0 },
+  { id:'bronze',  name:'Bronse',    rank:1 },
+  { id:'silver',  name:'Sølv',      rank:2 },
+  { id:'gold',    name:'Gull',      rank:3 },
+  { id:'diamond', name:'Diamant',   rank:4 },
+  { id:'greatone',name:'Great One', rank:5 },
+];
+const medal = id => MEDALS.find(m => m.id === id) || MEDALS[0];
+
+const SPECIES = ["Red Deer","Whitetail Deer","Mule Deer","Moose","Roe Deer","Fallow Deer","Sika Deer","Axis Deer","Sambar","Hog Deer","Reindeer","Roosevelt Elk","Rocky Mountain Elk","Wild Boar","Feral Pig","Feral Goat","Black Bear","Brown Bear","Grizzly Bear","Gray Wolf","Coyote","Red Fox","Gray Fox","Arctic Fox","Bobcat","Eurasian Lynx","Puma","Jaguar","Lion","Plains Bison","European Bison","Water Buffalo","Cape Buffalo","Blackbuck","Pronghorn","Bighorn Sheep","Mountain Goat","Alpine Ibex","Mouflon","Himalayan Tahr","Blue Sheep","Muskox","Gemsbok","Springbok","Lesser Kudu","Blue Wildebeest","Warthog","Side-Striped Jackal","Red Kangaroo","Eastern Grey Kangaroo","Collared Peccary","Common Raccoon","Raccoon Dog","European Hare","European Rabbit","Antelope Jackrabbit","Wild Turkey","Ring-Necked Pheasant","Western Capercaillie","Black Grouse","Rock Ptarmigan","Willow Ptarmigan","Mallard","Canada Goose","Greylag Goose","Snow Goose","Eurasian Teal","Eurasian Wigeon","Tufted Duck","Magpie Goose","Stubble Quail"];
+const RESERVES = ["Hirschfelden","Layton Lake District","Medved-Taiga National Park","Vurhonga Savanna","Parque Fernando","Yukon Valley","Cuatro Colinas Game Reserve","Silver Ridge Peaks","Te Awaroa National Park","Rancho del Arroyo","Mississippi Acres Preserve","Revontuli Coast","New England Mountains","Emerald Coast","Sundarpatan","Salzwiesen Park","Askiy Ridge"];
+
+/* ---------- Lagring (Electron, med fallback til nettleser) ---------- */
+const db = window.store || {
+  load: async () => JSON.parse(localStorage.getItem('trofeer') || '[]'),
+  save: async l => (localStorage.setItem('trofeer', JSON.stringify(l)), true),
+  location: async () => 'nettleserens lokale lagring',
+  openFolder: async () => {},
+  exportFile: async ({content, defaultName}) => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content])); a.download=defaultName; a.click(); return defaultName; },
+  importFile: async () => null,
+};
+
+let trophies = [];
+let editingId = null;
+let sort = { key:'date', dir:-1 };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d=2) => (n === null || n === undefined || n === '' || isNaN(n)) ? '–' : Number(n).toLocaleString('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtDate = d => d ? new Date(d+'T00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'short',year:'numeric'}) : '–';
+const today = () => new Date().toISOString().slice(0,10);
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2));
+const sameSpecies = (a,b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const pill = id => { const m = medal(id); return `<span class="pill m-${m.id}"><span class="dot"></span>${m.name}</span>`; };
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+
+async function persist(){ await db.save(trophies); refreshAll(); }
+
+/* ---------- Navigasjon ---------- */
+function show(view){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view===view));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id==='view-'+view));
+}
+$('#nav').addEventListener('click', e => { if(e.target.dataset.view) show(e.target.dataset.view); });
+
+/* ---------- Skjema ---------- */
+$('#medalPick').innerHTML = MEDALS.map(m =>
+  `<input type="radio" name="medal" id="md-${m.id}" value="${m.id}" ${m.id==='none'?'checked':''}><label for="md-${m.id}" class="m-${m.id}">${m.name}</label>`).join('');
+
+function readForm(){
+  return {
+    species: $('#f-species').value.trim(),
+    reserve: $('#f-reserve').value.trim(),
+    date: $('#f-date').value || today(),
+    score: parseFloat($('#f-score').value),
+    weight: $('#f-weight').value === '' ? null : parseFloat($('#f-weight').value),
+    medal: document.querySelector('input[name=medal]:checked').value,
+    fur: $('#f-fur').value.trim(),
+    rare: $('#f-rare').checked,
+    notes: $('#f-notes').value.trim(),
+  };
+}
+
+function resetForm(keepSpecies){
+  const sp = $('#f-species').value, rs = $('#f-reserve').value;
+  $('#form').reset();
+  $('#f-date').value = today();
+  if(keepSpecies){ $('#f-species').value = sp; $('#f-reserve').value = rs; }
+  editingId = null;
+  $('#formTitle').textContent = 'Registrer nytt dyr';
+  $('#saveBtn').textContent = 'Lagre trofé';
+  renderCompare();
+}
+
+function loadIntoForm(t){
+  editingId = t.id;
+  $('#f-species').value = t.species; $('#f-reserve').value = t.reserve || '';
+  $('#f-date').value = t.date || ''; $('#f-score').value = t.score ?? '';
+  $('#f-weight').value = t.weight ?? ''; $('#f-fur').value = t.fur || '';
+  $('#f-rare').checked = !!t.rare; $('#f-notes').value = t.notes || '';
+  $('#md-'+(t.medal||'none')).checked = true;
+  $('#formTitle').textContent = 'Rediger trofé';
+  $('#saveBtn').textContent = 'Lagre endringer';
+  show('register'); renderCompare();
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = readForm();
+  if(!data.species || isNaN(data.score)) return;
+  if(editingId){
+    const i = trophies.findIndex(t => t.id===editingId);
+    trophies[i] = { ...trophies[i], ...data, updated: new Date().toISOString() };
+    toast('Endringer lagret');
+  } else {
+    const prevBest = bestOf(data.species);
+    trophies.push({ id:newId(), created:new Date().toISOString(), ...data });
+    toast(prevBest && data.score > prevBest.score ? `Ny personlig rekord for ${data.species}! 🏆` : 'Trofé lagret');
+  }
+  await persist();
+  resetForm(true);
+});
+$('#resetBtn').addEventListener('click', () => resetForm(false));
+['#f-species','#f-score','#f-weight'].forEach(s => $(s).addEventListener('input', renderCompare));
+
+/* ---------- Sammenligning ---------- */
+const ofSpecies = sp => trophies.filter(t => sameSpecies(t.species, sp));
+const bestOf = sp => ofSpecies(sp).sort((a,b) => b.score - a.score)[0];
+
+function deltaHtml(cur, ref, unit=''){
+  if(isNaN(cur) || cur===null || ref===null || ref===undefined || isNaN(ref)) return '<span class="muted">–</span>';
+  const d = cur - ref;
+  const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'muted';
+  return `<span class="delta ${cls}">${d>0?'+':''}${fmt(d)}${unit}</span>`;
+}
+
+function speciesStats(list){
+  const scores = list.map(t=>t.score).filter(n=>!isNaN(n));
+  const weights = list.map(t=>t.weight).filter(n=>n!==null && !isNaN(n));
+  return {
+    n: list.length,
+    best: scores.length ? Math.max(...scores) : null,
+    avg: scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : null,
+    heaviest: weights.length ? Math.max(...weights) : null,
+    avgW: weights.length ? weights.reduce((a,b)=>a+b,0)/weights.length : null,
+    topMedal: list.reduce((m,t)=> medal(t.medal).rank > medal(m).rank ? t.medal : m, 'none'),
+  };
+}
+
+function statBoxes(s){
+  return `<div class="stats">
+    <div class="stat"><span>Antall</span><b>${s.n}</b></div>
+    <div class="stat"><span>Beste rating</span><b>${fmt(s.best)}</b></div>
+    <div class="stat"><span>Snitt rating</span><b>${fmt(s.avg)}</b></div>
+    <div class="stat"><span>Tyngste</span><b>${s.heaviest===null?'–':fmt(s.heaviest)+' kg'}</b></div>
+  </div>`;
+}
+
+function renderCompare(){
+  const sp = $('#f-species').value.trim();
+  const box = $('#cmp');
+  if(!sp){ $('#cmpTitle').textContent='Sammenlign med tidligere'; box.innerHTML='<div class="empty">Velg en art for å se tidligere dyr av samme art.</div>'; return; }
+  const list = ofSpecies(sp).filter(t => t.id !== editingId).sort((a,b)=>b.score-a.score);
+  $('#cmpTitle').textContent = `Tidligere ${sp}`;
+  if(!list.length){ box.innerHTML = `<div class="empty">Ingen tidligere ${esc(sp)} registrert – dette blir den første!</div>`; return; }
+  const s = speciesStats(list);
+  const score = parseFloat($('#f-score').value);
+  const weight = $('#f-weight').value==='' ? NaN : parseFloat($('#f-weight').value);
+  let cmp = '';
+  if(!isNaN(score) || !isNaN(weight)){
+    const rank = isNaN(score) ? null : list.filter(t=>t.score > score).length + 1;
+    cmp = `<div class="compare-box">
+      <div class="kv"><span>Rating mot din beste (${fmt(s.best)})</span>${deltaHtml(score, s.best)}</div>
+      <div class="kv"><span>Rating mot snittet (${fmt(s.avg)})</span>${deltaHtml(score, s.avg)}</div>
+      <div class="kv"><span>Vekt mot tyngste (${s.heaviest===null?'–':fmt(s.heaviest)+' kg'})</span>${deltaHtml(weight, s.heaviest, ' kg')}</div>
+      ${rank ? `<div class="kv"><span>Plassering blant dine ${esc(sp)}</span><b>#${rank} av ${list.length+1}</b></div>` : ''}
+    </div>`;
+  }
+  box.innerHTML = statBoxes(s) + cmp + trophyTable(list, { compact:true, bestId:list[0].id, maxScore:s.best });
+  bindRows(box);
+}
+
+/* ---------- Tabell ---------- */
+function trophyTable(list, { compact=false, bestId=null, maxScore=null, sortable=false } = {}){
+  if(!list.length) return '<div class="empty">Ingen trofeer matcher filteret.</div>';
+  const th = (key, txt, cls='') => sortable
+    ? `<th data-sort="${key}" class="${cls} ${sort.key===key?'sorted':''}">${txt}${sort.key===key?(sort.dir>0?' ▲':' ▼'):''}</th>`
+    : `<th class="${cls}">${txt}</th>`;
+  const max = maxScore ?? Math.max(...list.map(t=>t.score));
+  return `<table><thead><tr>
+      ${compact?'':th('species','Art')}
+      ${th('score','Rating','num')}
+      ${compact?'<th></th>':''}
+      ${th('medal','Medalje')}
+      ${th('weight','Vekt','num')}
+      ${th('fur','Pels/fjær')}
+      ${compact?'':th('reserve','Reservat')}
+      ${th('date','Dato')}
+    </tr></thead><tbody>
+    ${list.map(t => `<tr class="rowclick ${t.id===bestId?'best':''}" data-id="${t.id}">
+      ${compact?'':`<td><b>${esc(t.species)}</b></td>`}
+      <td class="num"><b>${fmt(t.score)}</b>${t.id===bestId?' 🏆':''}</td>
+      ${compact?`<td><div class="bar"><i style="width:${max?Math.max(4,t.score/max*100):0}%"></i></div></td>`:''}
+      <td>${pill(t.medal)}</td>
+      <td class="num">${t.weight===null||t.weight===undefined?'–':fmt(t.weight)+' kg'}</td>
+      <td>${esc(t.fur)||'<span class="muted">–</span>'}${t.rare?' <span class="pill m-greatone" title="Sjelden">✦</span>':''}</td>
+      ${compact?'':`<td>${esc(t.reserve)||'<span class="muted">–</span>'}</td>`}
+      <td class="muted">${fmtDate(t.date)}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+function bindRows(root){
+  root.querySelectorAll('tr.rowclick').forEach(r => r.addEventListener('click', () => openDetail(r.dataset.id)));
+}
+
+/* ---------- Samling ---------- */
+function fillSelect(sel, values, allLabel){
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${allLabel}</option>` + values.map(v => `<option>${esc(v)}</option>`).join('');
+  if(values.includes(cur)) sel.value = cur;
+}
+
+function renderCollection(){
+  const uniq = k => [...new Set(trophies.map(t=>t[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb'));
+  fillSelect($('#fSpecies'), uniq('species'), 'Alle arter');
+  fillSelect($('#fReserve'), uniq('reserve'), 'Alle reservater');
+  const fm = $('#fMedal'), cm = fm.value;
+  fm.innerHTML = '<option value="">Alle medaljer</option>' + MEDALS.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  fm.value = cm;
+
+  const q = $('#q').value.trim().toLowerCase();
+  const fs = $('#fSpecies').value, fr = $('#fReserve').value, fmv = $('#fMedal').value;
+  let list = trophies.filter(t =>
+    (!fs || t.species===fs) && (!fr || t.reserve===fr) && (!fmv || t.medal===fmv) &&
+    (!q || [t.species,t.reserve,t.fur,t.notes,medal(t.medal).name].join(' ').toLowerCase().includes(q)));
+
+  const val = (t,k) => k==='medal' ? medal(t.medal).rank : k==='date' ? (t.date||'')+(t.created||'') : (k==='score'||k==='weight') ? (t[k] ?? -Infinity) : (t[k] ?? '');
+  list.sort((a,b) => {
+    const x = val(a,sort.key), y = val(b,sort.key);
+    return (typeof x==='number' && typeof y==='number' ? x-y : String(x).localeCompare(String(y),'nb')) * sort.dir;
+  });
+
+  $('#colStats').innerHTML = fs ? statBoxes(speciesStats(list)) : '';
+  const bestId = fs && list.length ? [...list].sort((a,b)=>b.score-a.score)[0].id : null;
+  $('#tableWrap').innerHTML = trophies.length ? trophyTable(list, { sortable:true, bestId }) : '<div class="empty">Ingen trofeer ennå. Registrer ditt første dyr!</div>';
+  $('#tableWrap').querySelectorAll('th[data-sort]').forEach(h => h.addEventListener('click', () => {
+    const k = h.dataset.sort;
+    sort = { key:k, dir: sort.key===k ? -sort.dir : (k==='species'||k==='reserve'||k==='fur' ? 1 : -1) };
+    renderCollection();
+  }));
+  bindRows($('#tableWrap'));
+}
+['#q','#fSpecies','#fReserve','#fMedal'].forEach(s => $(s).addEventListener('input', renderCollection));
+
+/* ---------- Arter ---------- */
+function renderSpecies(){
+  const groups = {};
+  trophies.forEach(t => { const k = t.species.trim(); (groups[k] ||= []).push(t); });
+  const names = Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length || a.localeCompare(b,'nb'));
+  if(!names.length){ $('#speciesGrid').innerHTML = '<div class="card empty" style="grid-column:1/-1">Ingen arter registrert ennå.</div>'; return; }
+  $('#speciesGrid').innerHTML = names.map(n => {
+    const s = speciesStats(groups[n]);
+    const counts = MEDALS.slice().reverse().map(m => [m, groups[n].filter(t=>t.medal===m.id).length]).filter(([,c])=>c);
+    return `<div class="sp" data-sp="${esc(n)}">
+      <h4>${esc(n)}</h4>
+      <div class="kv"><span class="muted">Antall skutt</span><b>${s.n}</b></div>
+      <div class="kv"><span class="muted">Beste rating</span><b>${fmt(s.best)}</b></div>
+      <div class="kv"><span class="muted">Tyngste</span><b>${s.heaviest===null?'–':fmt(s.heaviest)+' kg'}</b></div>
+      <div class="medrow">${counts.map(([m,c]) => `<span class="pill m-${m.id}"><span class="dot"></span>${c}× ${m.name}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+  $('#speciesGrid').querySelectorAll('.sp').forEach(el => el.addEventListener('click', () => {
+    $('#fSpecies').value = el.dataset.sp; $('#q').value=''; $('#fReserve').value=''; $('#fMedal').value='';
+    sort = { key:'score', dir:-1 }; renderCollection(); show('collection');
+  }));
+}
+
+/* ---------- Detaljvisning ---------- */
+function openDetail(id){
+  const t = trophies.find(x=>x.id===id); if(!t) return;
+  const others = ofSpecies(t.species).filter(x=>x.id!==id);
+  const s = speciesStats(others);
+  const all = ofSpecies(t.species).sort((a,b)=>b.score-a.score);
+  const rank = all.findIndex(x=>x.id===id)+1;
+  $('#modal').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+      <div><h2 style="margin-bottom:4px">${esc(t.species)} ${pill(t.medal)}</h2>
+      <div class="muted">${esc(t.reserve)||'Ukjent reservat'} · ${fmtDate(t.date)}</div></div>
+      <button class="btn small" id="mClose">Lukk</button>
+    </div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><span>Rating</span><b>${fmt(t.score)}</b></div>
+      <div class="stat"><span>Vekt</span><b>${t.weight==null?'–':fmt(t.weight)+' kg'}</b></div>
+      <div class="stat"><span>Pels/fjær</span><b style="font-size:15px">${esc(t.fur)||'–'}${t.rare?' ✦':''}</b></div>
+      <div class="stat"><span>Plassering</span><b>#${rank} av ${all.length}</b></div>
+    </div>
+    ${t.notes?`<p style="white-space:pre-wrap">${esc(t.notes)}</p>`:''}
+    ${others.length ? `<div class="compare-box">
+      <div class="kv"><span>Mot beste andre ${esc(t.species)} (${fmt(s.best)})</span>${deltaHtml(t.score, s.best)}</div>
+      <div class="kv"><span>Mot snitt rating (${fmt(s.avg)})</span>${deltaHtml(t.score, s.avg)}</div>
+      <div class="kv"><span>Mot tyngste (${s.heaviest==null?'–':fmt(s.heaviest)+' kg'})</span>${deltaHtml(t.weight ?? NaN, s.heaviest, ' kg')}</div>
+    </div>
+    <h3>Alle ${esc(t.species)}</h3>${trophyTable(all,{compact:true,bestId:all[0].id})}` : '<p class="muted">Dette er den eneste av arten så langt.</p>'}
+    <div class="btns" style="margin-top:16px">
+      <button class="btn primary" id="mEdit">Rediger</button>
+      <button class="btn" id="mNew">Registrer ny ${esc(t.species)}</button>
+      <div class="spacer"></div>
+      <button class="btn danger" id="mDel">Slett</button>
+    </div>`;
+  $('#modalBg').classList.add('show');
+  $('#modal').querySelectorAll('tr.rowclick').forEach(r => r.addEventListener('click', () => openDetail(r.dataset.id)));
+  $('#mClose').onclick = closeModal;
+  $('#mEdit').onclick = () => { closeModal(); loadIntoForm(t); };
+  $('#mNew').onclick = () => { closeModal(); resetForm(false); $('#f-species').value=t.species; $('#f-reserve').value=t.reserve||''; renderCompare(); show('register'); $('#f-score').focus(); };
+  $('#mDel').onclick = async () => {
+    if($('#mDel').dataset.armed){ trophies = trophies.filter(x=>x.id!==id); closeModal(); await persist(); toast('Trofé slettet'); }
+    else { $('#mDel').dataset.armed='1'; $('#mDel').textContent='Klikk igjen for å slette'; }
+  };
+}
+function closeModal(){ $('#modalBg').classList.remove('show'); }
+$('#modalBg').addEventListener('click', e => { if(e.target.id==='modalBg') closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+/* ---------- Data / backup ---------- */
+$('#openFolder').onclick = () => db.openFolder();
+$('#exportJson').onclick = async () => {
+  const p = await db.exportFile({ content: JSON.stringify(trophies,null,2), defaultName:`trofeloggen-backup-${today()}.json`, filters:[{name:'JSON',extensions:['json']}] });
+  if(p) toast('Backup eksportert');
+};
+$('#exportCsv').onclick = async () => {
+  const cols = ['species','reserve','date','score','medal','weight','fur','rare','notes'];
+  const head = ['Art','Reservat','Dato','Rating','Medalje','Vekt (kg)','Pels/fjær','Sjelden','Notater'];
+  const cell = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  const rows = trophies.map(t => cols.map(c => c==='medal' ? medal(t.medal).name : c==='rare' ? (t.rare?'Ja':'') : (typeof t[c]==='number' ? String(t[c]).replace('.',',') : t[c])).map(cell).join(';'));
+  const csv = '﻿' + [head.map(cell).join(';'), ...rows].join('\r\n');
+  const p = await db.exportFile({ content: csv, defaultName:`trofeloggen-${today()}.csv`, filters:[{name:'CSV',extensions:['csv']}] });
+  if(p) toast('CSV eksportert');
+};
+$('#importJson').onclick = async () => {
+  const raw = await db.importFile(); if(!raw) return;
+  try {
+    const list = JSON.parse(raw); if(!Array.isArray(list)) throw 0;
+    const ids = new Set(trophies.map(t=>t.id)); let added = 0;
+    list.forEach(t => { if(t && t.species && !ids.has(t.id)){ trophies.push({ ...t, id: t.id || newId() }); added++; } });
+    await persist(); toast(`Importerte ${added} trofeer`);
+  } catch { toast('Kunne ikke lese filen'); }
+};
+
+/* ---------- Oppdatering ---------- */
+function refreshDatalists(){
+  const uniqAll = (base, k) => [...new Set([...base, ...trophies.map(t=>t[k]).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nb'));
+  $('#speciesList').innerHTML = uniqAll(SPECIES,'species').map(s=>`<option value="${esc(s)}">`).join('');
+  $('#reserveList').innerHTML = uniqAll(RESERVES,'reserve').map(s=>`<option value="${esc(s)}">`).join('');
+  const sp = $('#f-species').value.trim();
+  const furs = [...new Set((sp ? ofSpecies(sp) : trophies).map(t=>t.fur).filter(Boolean))];
+  $('#furList').innerHTML = furs.map(s=>`<option value="${esc(s)}">`).join('');
+}
+$('#f-species').addEventListener('change', refreshDatalists);
+
+function refreshAll(){
+  $('#totalCount').textContent = `${trophies.length} trofeer registrert`;
+  refreshDatalists(); renderCompare(); renderCollection(); renderSpecies();
+}
+
+/* ---------- Oppdateringer (bruk window.updater direkte – ikke lag en variabel som heter "updater") ---------- */
+const upd = window.updater;
+let updBusy = false;
+function showUpdCard(html){ $('#upd').innerHTML = html; $('#upd').classList.add('show'); }
+function hideUpdCard(){ $('#upd').classList.remove('show'); }
+
+function onUpdateStatus(s){
+  const status = $('#updStatus');
+  switch(s.state){
+    case 'checking':  status.textContent = 'Ser etter oppdateringer …'; break;
+    case 'latest':    status.textContent = 'Du har nyeste versjon. ✔'; updBusy = false; break;
+    case 'dev':       status.textContent = 'Oppdatering fungerer bare i den installerte versjonen av appen.'; break;
+    case 'error':     status.textContent = 'Kunne ikke sjekke/laste ned oppdatering: ' + (s.message || '').split('\n')[0];
+                      if(updBusy){ updBusy = false; hideUpdCard(); toast('Oppdatering feilet – se Data-fanen'); } break;
+    case 'available':
+      status.textContent = `Versjon ${s.version} er tilgjengelig.`;
+      showUpdCard(`<b>Ny versjon tilgjengelig: ${esc(s.version)}</b>
+        <p>Vil du laste ned oppdateringen nå? Trofeene dine blir ikke påvirket.</p>
+        <div class="btns"><button class="btn primary small" id="updDl">Last ned</button><button class="btn small" id="updLater">Senere</button></div>`);
+      $('#updDl').onclick = () => { updBusy = true; upd.download(); onUpdateStatus({state:'downloading', percent:0}); };
+      $('#updLater').onclick = hideUpdCard;
+      break;
+    case 'downloading': {
+      const pct = Math.round(s.percent || 0);
+      status.textContent = `Laster ned oppdatering … ${pct} %`;
+      if(!$('#updBar')) showUpdCard(`<b>Laster ned oppdatering</b><div class="progress"><i id="updBar"></i></div><p id="updPct">0 %</p>`);
+      $('#updBar').style.width = pct + '%'; $('#updPct').textContent = pct + ' %';
+      break;
+    }
+    case 'ready':
+      updBusy = false;
+      status.textContent = `Versjon ${s.version} er lastet ned og installeres når du starter appen på nytt.`;
+      showUpdCard(`<b>Oppdatering klar (${esc(s.version)})</b>
+        <p>Start appen på nytt for å installere. Gjør du det ikke nå, installeres den neste gang du lukker appen.</p>
+        <div class="btns"><button class="btn primary small" id="updInstall">Start på nytt nå</button><button class="btn small" id="updLater">Senere</button></div>`);
+      $('#updInstall').onclick = () => upd.install();
+      $('#updLater').onclick = hideUpdCard;
+      break;
+  }
+}
+
+if(upd){
+  upd.onStatus(onUpdateStatus);
+  upd.version().then(v => $('#appVersion').textContent = v);
+  $('#checkUpd').onclick = () => upd.check();
+} else {
+  $('#updStatus').textContent = 'Oppdatering er ikke tilgjengelig her.';
+  $('#checkUpd').disabled = true;
+}
+
+(async () => {
+  trophies = await db.load();
+  $('#dataPath').textContent = await db.location();
+  $('#f-date').value = today();
+  refreshAll();
+})();
+</script>
+</body>
+</html>

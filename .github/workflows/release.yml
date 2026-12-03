@@ -1,0 +1,39 @@
+# Bygger Windows-installeren og publiserer den som en GitHub Release.
+# Appen henter oppdateringer fra disse releasene.
+#
+# Slik lager du en ny versjon:
+#   1. Øk "version" i package.json (f.eks. 1.1.0 -> 1.2.0) og commit.
+#   2. Gå til fanen "Actions" -> "Bygg og publiser" -> "Run workflow".
+#   (Alternativt: push en tag som v1.2.0.)
+name: Bygg og publiser
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Bygg og last opp release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          npx electron-builder --win --publish always
+          -c.publish.owner=${{ github.repository_owner }}
+          -c.publish.repo=${{ github.event.repository.name }}
